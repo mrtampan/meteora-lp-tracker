@@ -70,8 +70,29 @@ pm2 logs meteora-lp-tracker
 
 Kirim ke bot yang sama dengan `TELEGRAM_CHAT_ID`:
 
-- `/list` — daftar posisi yang dibuka **hari ini** (urut jam buka)
-- `/deletelist` — kosongkan daftar posisi hari ini (diverifikasi setelah ditulis)
+| Perintah | Fungsi |
+|---|---|
+| `/list` | Daftar posisi yang dibuka **hari ini** (urut jam buka) |
+| `/deletelist` | Kosongkan daftar posisi hari ini |
+| `/report` atau `/summary` | Kirim ringkasan token Meteora 24 jam terakhir |
+| `/addwallet <address> [nama]` | Tambah wallet langsung dari Telegram ke `wallets.json` |
+| `/removewallet <address>` | Hapus wallet dari `wallets.json` |
+| `/wallets` | Lihat semua wallet yang sedang dipantau |
+
+### Menambah wallet via Telegram
+
+Kirim langsung ke bot tanpa perlu akses server:
+
+```
+/addwallet 5hdVCU6Sbt7BbKgRBZHheLjT1bqaUnuHgsnDApWLX7bC My New Wallet
+```
+
+- Address divalidasi (format base58 Solana, 32–44 karakter).
+- Kalau address sudah ada, nama wallet akan di-update.
+- Kalau tanpa nama, otomatis pakai 6 karakter pertama address.
+- **Restart tracker** (`pm2 restart meteora-lp-tracker`) agar wallet baru mulai dipantau.
+
+### Catatan posisi
 
 Posisi dicatat otomatis saat event ADD LIQUIDITY terdeteksi dan dihapus saat
 CLOSE. Datanya ada di `state.json` key `today_list`.
@@ -101,7 +122,7 @@ src/
   events.js         # decoder event Anchor DLMM (addLiquidity/removeLiquidity)
   price.js          # harga SOL→USD (Jupiter, fallback CoinGecko)
   position-list.js  # satu-satunya pengelola state.json (posisi hari ini)
-  telegram.js       # format pesan, kirim, listener /list & /deletelist
+  telegram.js       # format pesan, kirim, listener perintah bot (/list, /addwallet, dll)
   tracker.js        # subscribe onLogs, backfill, queue, valuasi
   index.js          # entry point tracker
   cli.js            # command line
