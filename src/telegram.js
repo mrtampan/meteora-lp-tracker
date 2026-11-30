@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { readState, resetTodayList } from './position-list.js';
 import { runMorningReport, isReportRunning } from './morning-summary.mjs';
+import { addWallet, removeWallet, listWallets } from './wallets.js';
 
 const MAX_LEN = 4000;
 
@@ -208,6 +209,82 @@ export async function handleCommand(msg) {
       await sendHtml(`⚠️ Gagal membuat ringkasan: ${esc(e.message)}`);
     }
     return;
+  }
+
+  // /addwallet <address> [nama] — tambah wallet langsung dari Telegram
+  if (text.startsWith('/addwallet')) {
+    const parts = text.split(/\s+/).slice(1);
+    const address = parts[0];
+    if (!address) {
+      return sendHtml(
+        '<b>⚠️ Format salah</b>\n\n' +
+        'Pakai:\n<code>/addwallet &lt;address&gt; [nama]</code>\n\n' +
+        'Contoh:\n<code>/addwallet 5hdVCU6Sbt7BbKgRBZHheLjT1bqaUnuHgsnDApWLX7bC My Wallet</code>'
+      );
+    }
+    const name = parts.slice(1).join(' ');
+    const res = addWallet({ address, name });
+    if (!res.ok) {
+      return sendHtml(`<b>❌ Gagal Tambah Wallet</b>\n\n${esc(res.error)}`);
+    }
+    if (res.updated) {
+      return sendHtml(
+        '<b>✏️ Wallet Diperbarui</b>\n\n' +
+        `📛 <b>Nama:</b> ${esc(res.wallet.name)}\n` +
+        `🔗 <code>${esc(res.wallet.address)}</code>`
+      );
+    }
+    return sendHtml(
+      '<b>✅ Wallet Ditambahkan</b>\n\n' +
+      `📛 <b>Nama:</b> ${esc(res.wallet.name)}\n` +
+      `🔗 <code>${esc(res.wallet.address)}</code>\n` +
+      `🕒 <b>Ditambahkan:</b> ${esc(res.wallet.addedAt)}\n\n` +
+      '<i>⚠️ Restart tracker agar wallet baru mulai dipantau.</i>'
+    );
+  }
+
+  // /removewallet <address> — hapus wallet dari Telegram
+  if (text.startsWith('/removewallet')) {
+    const parts = text.split(/\s+/).slice(1);
+    const address = parts[0];
+    if (!address) {
+      return sendHtml(
+        '<b>⚠️ Format salah</b>\n\n' +
+        'Pakai:\n<code>/removewallet &lt;address&gt;</code>'
+      );
+    }
+    const res = removeWallet(address);
+    if (!res.ok) {
+      return sendHtml(`<b>❌ Gagal Hapus</b>\n\n${esc(res.error)}`);
+    }
+    return sendHtml(
+      '<b>🗑️ Wallet Dihapus</b>\n\n' +
+      `🔗 <code>${esc(address)}</code>\n\n` +
+      '<i>⚠️ Restart tracker agar perubahan diterapkan.</i>'
+    );
+  }
+
+  // /wallets — tampilkan semua wallet yang dipantau
+  if (text === '/wallets' || text === '/wallets@' + (msg.bot?.username || '')) {
+    const wallets = listWallets();
+    if (!wallets.length) {
+      return sendHtml(
+        '<b>📋 Daftar Wallet</b>\n\nBelum ada wallet, Bos.\n' +
+        'Tambah pakai: <code>/addwallet &lt;address&gt; [nama]</code>'
+      );
+    }
+    const rows = wallets.map((w, i) =>
+      `${i + 1}. <b>${esc(w.name)}</b>\n   <code>${esc(w.address)}</code>`
+    );
+    return sendHtml(
+      [
+        '<b>📋 Daftar Wallet</b>',
+        '',
+        ...rows,
+        '',
+        `<i>Total: ${wallets.length} wallet</i>`,
+      ].join('\n')
+    );
   }
 }
 
