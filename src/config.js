@@ -27,7 +27,7 @@ export const config = {
   wsUrl: process.env.WS_URL || fileConfig.wsUrl || '',
   telegram: {
     token: process.env.TELEGRAM_BOT_TOKEN || fileConfig.telegramBotToken || '',
-    chatId: process.env.TELEGRAM_CHAT_ID || fileConfig.telegramChatId || '',
+    chatId: Number(process.env.TELEGRAM_CHAT_ID || fileConfig.telegramChatId) || 0,
   },
   // Minimum quote-side (SOL/USDC) value of a deposit to report. 0 = report everything.
   minDepositUsd: num(process.env.MIN_DEPOSIT_USD ?? fileConfig.minDepositUsd, 0),
